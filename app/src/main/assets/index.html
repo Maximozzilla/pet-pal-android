@@ -1,0 +1,438 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoPop Pet Pal</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#f7e8ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#4a2c5a;touch-action:none;user-select:none;-webkit-user-select:none}
+#wrap{position:fixed;inset:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;background:linear-gradient(180deg,rgba(255,240,250,.25),rgba(255,214,236,.82));overflow-y:auto;z-index:6}
+.hidden{display:none!important}
+.badge{background:#ff8fb3;color:#fff;font-weight:900;letter-spacing:.12em;font-size:11px;padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(34px,10vw,56px);margin:10px 0 2px;color:#7b2d5e}h2{margin:8px 0;color:#7b2d5e}
+.tag{font-weight:800;font-size:17px}.sub{opacity:.94;max-width:520px;line-height:1.45;margin:8px 0}
+.btn{background:#ff8fb3;color:#fff;border:0;border-radius:16px;padding:14px 22px;font-size:18px;font-weight:900;margin:6px;box-shadow:0 4px 0 #d85d8a;cursor:pointer}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #d85d8a}.btn2{background:#fff;color:#7b2d5e;box-shadow:0 4px 0 #e3b7d4}
+.btn.sel{outline:4px solid #ffcf3f}
+input{font-size:18px;font-weight:800;text-align:center;border:3px solid #f3b8d2;border-radius:14px;padding:11px 14px;width:min(280px,80vw);color:#7b2d5e;background:#fff;outline:none}
+#hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;z-index:5}
+.pill{background:rgba(74,44,90,.58);color:#fff;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:800;white-space:nowrap}
+#hud button{pointer-events:auto;background:rgba(74,44,90,.58);color:#fff;border:0;border-radius:999px;padding:6px 11px;font-weight:900;font-size:14px;cursor:pointer}
+#stats{position:absolute;top:calc(env(safe-area-inset-top,0px) + 48px);left:8px;z-index:5;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.stat{background:rgba(74,44,90,.5);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px}
+.bar{width:74px;height:9px;background:rgba(255,255,255,.35);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:#ffcf3f}
+#msg{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:5;max-width:76vw;white-space:normal}
+#wishes{position:absolute;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);z-index:5;text-align:right}
+#bar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:5;display:flex;justify-content:center;gap:8px;padding:0 10px;flex-wrap:wrap}
+.act{background:#fff;color:#7b2d5e;border:0;border-radius:18px;padding:13px 15px;font-size:16px;font-weight:900;box-shadow:0 4px 0 #e3b7d4;cursor:pointer;min-width:76px}
+.act:active{transform:translateY(2px);box-shadow:0 2px 0 #e3b7d4}.act small{display:block;font-size:11px;opacity:.75}
+.foot{font-size:12px;opacity:.85;margin-top:10px}
+</style></head><body><div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div><span class="pill" id="hudPet"></span> <span class="pill" id="hudBond"></span></div>
+<div><span class="pill" id="hudStars"></span> <button id="btnWardrobe">👒</button> <button id="btnMute">🔊</button> <button id="btnMenu">☰</button></div></div>
+<div id="stats" class="hidden"></div>
+<div id="msg" class="pill hidden"></div>
+<div id="wishes" class="pill hidden"></div>
+<div id="bar" class="hidden"></div>
+
+<div id="menu" class="panel">
+ <div class="badge">NoPop · AD-FREE GAMES AND APPS</div>
+ <h1>🐾 Pet Pal</h1>
+ <div class="tag">No ads. No popups. Just play.</div>
+ <p class="sub">Care for your own little pal — feed, play and groom together, earn stars and hearts, and unlock cute accessories. Your pal is always happy to see you, whenever you visit.</p>
+ <div id="choose">
+  <p class="sub" style="font-weight:900;margin-bottom:2px">Choose your pal:</p>
+  <div><button class="btn btn2 petpick" data-pet="cat">🐱 Cat</button><button class="btn btn2 petpick" data-pet="dog">🐶 Dog</button><button class="btn btn2 petpick" data-pet="bunny">🐰 Bunny</button></div>
+  <p class="sub" style="font-weight:900;margin-bottom:4px">Name your pal:</p>
+  <input id="petName" maxlength="14" value="Mochi" autocomplete="off">
+ </div>
+ <div><button class="btn" id="btnPlay">▶ Play</button></div>
+ <div class="pill" id="menuStars"></div>
+ <div class="foot">NoPop by Maximozzilla · New games and apps added daily · Works offline</div>
+</div>
+
+<div id="playchoice" class="panel hidden">
+ <div class="badge">NoPop · AD-FREE GAMES AND APPS</div><h2>🎾 Play together</h2>
+ <div class="tag" style="font-size:14px">No ads. No popups. Just play.</div>
+ <p class="sub">Pick a mini activity — each one earns a star and grows your bond.</p>
+ <div><button class="btn" id="btnBall">🎾 Ball Bounce</button></div>
+ <div><button class="btn" id="btnBubbles">🫧 Bubble Pop</button></div>
+ <div><button class="btn" id="btnPaws">🐾 Paw Pairs</button></div>
+ <button class="btn btn2" id="btnPlayBack">← Back</button>
+</div>
+
+<div id="wardrobe" class="panel hidden">
+ <div class="badge">NoPop · AD-FREE GAMES AND APPS</div><h2>👒 Wardrobe</h2>
+ <div class="tag" style="font-size:14px">No ads. No popups. Just play.</div>
+ <p class="sub" id="wardText"></p>
+ <div id="wardBtns"></div>
+ <button class="btn btn2" id="btnWardBack">← Back</button>
+</div>
+
+<div id="end" class="panel hidden">
+ <div class="badge">NoPop · AD-FREE GAMES AND APPS</div>
+ <h1 id="endTitle" style="font-size:40px"></h1><div id="endStars" style="font-size:44px;color:#f5a623"></div>
+ <p class="sub" id="endText"></p>
+ <div><button class="btn" id="btnAgain">↻ Again</button><button class="btn btn2" id="btnShare">Share</button><button class="btn btn2" id="btnHome">🏠 Home</button></div>
+ <div class="foot">NoPop by Maximozzilla · Works offline</div>
+</div>
+</div><script>
+"use strict";
+var W=540,H=800;
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+if(!ctx.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h);return this;};}
+function resize(){var d=Math.min(window.devicePixelRatio||1,2);cv.width=innerWidth*d;cv.height=innerHeight*d;}
+addEventListener("resize",resize);resize();
+function clamp(v,a,b){return v<a?a:(v>b?b:v);}
+function $(id){return document.getElementById(id);}
+//PURE-START
+var PETS={cat:{name:"Cat",emoji:"🐱",body:"#ffb26b",belly:"#fff1de",ear:"#ff8a5c"},
+ dog:{name:"Dog",emoji:"🐶",body:"#d9a066",belly:"#fff3e0",ear:"#a9713d"},
+ bunny:{name:"Bunny",emoji:"🐰",body:"#e8e4f5",belly:"#ffffff",ear:"#f8bbd0"}};
+var ACCESSORIES=[
+ {id:"none",name:"No accessory",emoji:"🚫",bond:1},
+ {id:"bow",name:"Pink Bow",emoji:"🎀",bond:2},
+ {id:"hat",name:"Sun Hat",emoji:"👒",bond:3},
+ {id:"scarf",name:"Cosy Scarf",emoji:"🧣",bond:4},
+ {id:"collar",name:"Star Collar",emoji:"⭐",bond:5}];
+var FOODS=[{id:"apple",name:"Apple",emoji:"🍎",fill:26},{id:"carrot",name:"Carrot",emoji:"🥕",fill:22},
+ {id:"biscuit",name:"Biscuit",emoji:"🍪",fill:30},{id:"berry",name:"Berries",emoji:"🫐",fill:18}];
+function bondLevel(xp){return Math.floor(Math.sqrt(Math.max(0,xp)/24))+1;}
+function xpForBond(l){return 24*(l-1)*(l-1);}
+function decayStats(s,hours){
+ var h=clamp(hours,0,72);
+ return {hunger:clamp(s.hunger-h*2.2,25,100),happy:clamp(s.happy-h*1.4,30,100),
+  clean:clamp(s.clean-h*1.1,25,100),energy:clamp(s.energy+h*3,25,100)};}
+function moodOf(s){var avg=(s.hunger+s.happy+s.clean+s.energy)/4;
+ return avg>=78?"delighted":(avg>=58?"happy":(avg>=40?"content":"sleepy"));}
+function dayKey(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function freshWishes(){return {feed:false,play:false,groom:false};}
+function wishesDone(w){return (w.feed?1:0)+(w.play?1:0)+(w.groom?1:0);}
+function miniStars(score,target){if(score>=target)return 3;if(score>=target*0.7)return 2;if(score>=target*0.4)return 1;return 0;}
+function accessoryUnlocked(acc,bond){return bond>=acc.bond;}
+//PURE-END
+var save;try{save=JSON.parse(localStorage.getItem("nopop-petpal")||"{}");}catch(e){save={};}
+save.pet=save.pet||"cat";save.petName=save.petName||"Mochi";save.xp=save.xp||0;
+save.stars=save.stars||0;save.hearts=save.hearts||0;save.accessory=save.accessory||"none";
+save.stats=save.stats||{hunger:80,happy:80,clean:85,energy:80};
+save.wishes=save.wishes||freshWishes();save.wishDay=save.wishDay||"";
+save.muted=!!save.muted;save.started=!!save.started;
+function persist(){save.lastSeen=Date.now();try{localStorage.setItem("nopop-petpal",JSON.stringify(save));}catch(e){}}
+// gentle time-away handling: needs ease down a little, never below a comfy floor
+if(save.started&&save.lastSeen){var hrs=(Date.now()-save.lastSeen)/3600000;
+ if(hrs>0.05)save.stats=decayStats(save.stats,hrs);}
+var newDay=false;
+if(save.wishDay!==dayKey(new Date())){save.wishes=freshWishes();save.wishDay=dayKey(new Date());newDay=save.started;}
+persist();
+var AC=null;
+function beep(f,d,type){if(save.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ var o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;
+ g.gain.setValueAtTime(0.13,AC.currentTime);g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+(d||0.12));
+ o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||0.12));}catch(e){}}
+function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+var screen="menu",mode="home",t=0,msgTimer=0,particles=[],floaters=[];
+var act=null; // current activity state
+var petAnim={bounce:0,eat:0,sleep:0,hearts:0};
+function show(id){["menu","playchoice","wardrobe","end"].forEach(function(p){$(p).classList.toggle("hidden",p!==id);});
+ var home=(id===null);$("hud").classList.toggle("hidden",!home);
+ $("stats").classList.toggle("hidden",!home);$("bar").classList.toggle("hidden",!home);
+ $("wishes").classList.toggle("hidden",!home);
+ if(!home)$("msg").classList.add("hidden");screen=home?"home":id;}
+function msg(s){var m=$("msg");m.textContent=s;m.classList.remove("hidden");msgTimer=3;}
+function refresh(){var bond=bondLevel(save.xp);
+ $("hudPet").textContent=PETS[save.pet].emoji+" "+save.petName;
+ $("hudBond").textContent="💗 Bond Lv "+bond;
+ $("hudStars").textContent="★ "+save.stars+" · ❤️ "+save.hearts;
+ $("menuStars").textContent="★ "+save.stars+" stars · ❤️ "+save.hearts+" hearts · 💗 Bond Lv "+bond;
+ $("btnMute").textContent=save.muted?"🔇":"🔊";
+ var rows=[["🍎 Full",save.stats.hunger,"#ff8a5c"],["😊 Happy",save.stats.happy,"#ffcf3f"],
+  ["🫧 Clean",save.stats.clean,"#6ec6e8"],["⚡ Energy",save.stats.energy,"#9be15d"]];
+ $("stats").innerHTML=rows.map(function(r){return "<div class='stat'>"+r[0]+"<span class='bar'><i style='width:"+Math.round(r[1])+"%;background:"+r[2]+"'></i></span></div>";}).join("");
+ var w=save.wishes;
+ $("wishes").innerHTML="Today's wishes<br>"+(w.feed?"✅":"⬜")+" Feed · "+(w.play?"✅":"⬜")+" Play · "+(w.groom?"✅":"⬜")+" Groom";
+ document.querySelectorAll(".petpick").forEach(function(b){b.classList.toggle("sel",b.dataset.pet===save.pet);});}
+function setBar(buttons){var bar=$("bar");bar.innerHTML="";
+ buttons.forEach(function(b){var el=document.createElement("button");el.className="act";
+  el.innerHTML=b.label+(b.sub?"<small>"+b.sub+"</small>":"");el.onclick=b.fn;bar.appendChild(el);});}
+function homeBar(){mode="home";act=null;setBar([
+ {label:"🍎 Feed",fn:feedMode},{label:"🎾 Play",fn:function(){show("playchoice");}},
+ {label:"🫧 Groom",fn:groomMode},{label:"😴 Rest",fn:restMode}]);refresh();}
+function award(xp,stars,hearts){var before=bondLevel(save.xp);
+ save.xp+=xp;save.stars+=stars;save.hearts+=hearts;
+ var after=bondLevel(save.xp);persist();refresh();
+ if(after>before){var acc=ACCESSORIES.filter(function(a){return a.bond===after;})[0];
+  msg("💗 Bond level "+after+"!"+(acc?" Unlocked: "+acc.emoji+" "+acc.name+" (tap 👒)":""));
+  beep(784,0.15);setTimeout(function(){beep(1047,0.2);},140);petAnim.hearts=2.2;}}
+function wish(kind){if(!save.wishes[kind]){save.wishes[kind]=true;persist();refresh();
+  if(wishesDone(save.wishes)===3){award(10,1,3);msg("🌈 All of today's wishes done — "+save.petName+" is beaming! +1 ★");}
+  else msg("✅ Wish done! "+save.petName+" loved that.");}}
+function heartsBurst(n){for(var i=0;i<(n||8);i++)particles.push({x:270+(Math.random()-0.5)*150,y:400,
+ vx:(Math.random()-0.5)*60,vy:-70-Math.random()*70,life:1.2,r:9+Math.random()*8,heart:true});}
+// ---- Feed ----
+function feedMode(){mode="feed";msg("Pick a snack for "+save.petName+" 🍎");
+ setBar(FOODS.map(function(f){return{label:f.emoji+" "+f.name,fn:function(){feed(f);}};})
+  .concat([{label:"← Back",fn:homeBar}]));}
+function feed(f){save.stats.hunger=clamp(save.stats.hunger+f.fill,0,100);
+ save.stats.happy=clamp(save.stats.happy+5,0,100);
+ petAnim.eat=1.6;petAnim.bounce=0.7;heartsBurst(6);beep(620,0.1);setTimeout(function(){beep(840,0.12);},130);
+ floater(f.emoji+" Yum!",270,320);award(4,0,1);wish("feed");persist();refresh();
+ msg(save.petName+" munches the "+f.name.toLowerCase()+" happily 😋");}
+// ---- Groom ----
+function groomMode(){mode="groom";
+ var spots=[];for(var i=0;i<6;i++){var a=Math.random()*Math.PI*2,r=40+Math.random()*75;
+  spots.push({x:270+Math.cos(a)*r,y:455+Math.sin(a)*r*0.85,r:17+Math.random()*9,done:false});}
+ act={kind:"groom",spots:spots,left:spots.length};
+ msg("Tap each muddy spot to brush "+save.petName+" clean 🫧");
+ setBar([{label:"← Done",fn:homeBar}]);}
+function groomTap(x,y){var hit=false;
+ act.spots.forEach(function(s){if(!s.done&&Math.hypot(x-s.x,y-s.y)<s.r+16){s.done=true;act.left--;hit=true;
+  splashAt(s.x,s.y,"#b3e5fc",8);beep(900+Math.random()*300,0.07);}});
+ if(hit){petAnim.bounce=0.4;refresh();
+  if(act.left<=0){save.stats.clean=100;save.stats.happy=clamp(save.stats.happy+8,0,100);
+   heartsBurst(10);award(6,1,2);wish("groom");persist();refresh();
+   msg("✨ Sparkling clean! "+save.petName+" feels wonderful. +1 ★");homeBar();}
+  else msg("🫧 "+act.left+" spot"+(act.left===1?"":"s")+" to go…");}}
+// ---- Rest ----
+function restMode(){mode="rest";act={kind:"rest",until:t+4};
+ msg("Shh… "+save.petName+" is having a cosy nap 😴");
+ setBar([{label:"☀️ Wake up",fn:function(){finishRest();}}]);}
+function finishRest(){if(mode!=="rest")return;
+ save.stats.energy=100;save.stats.happy=clamp(save.stats.happy+4,0,100);
+ award(3,0,1);persist();refresh();msg("☀️ "+save.petName+" wakes up bright and bouncy!");homeBar();}
+// ---- Mini activities ----
+function startMini(kind){show(null);mode=kind;
+ if(kind==="ball")act={kind:kind,score:0,target:10,x:270,y:300,vx:190,vy:140,r:34,time:30};
+ if(kind==="bubbles"){act={kind:kind,score:0,target:14,bubbles:[],spawn:0,time:30};}
+ if(kind==="paws")act={kind:kind,score:0,target:5,seq:[],step:0,showing:0,showT:0,round:1};
+ if(kind==="paws")nextPawRound();
+ msg(kind==="ball"?"🎾 Tap the ball 10 times — it gets faster!":
+     kind==="bubbles"?"🫧 Pop 14 bubbles before they float away!":
+     "🐾 Watch the paw pads light up, then tap them in the same order!");
+ setBar([{label:"← Stop",fn:homeBar}]);refresh();}
+function nextPawRound(){var len=2+act.round;act.seq=[];act.step=0;
+ for(var i=0;i<len;i++)act.seq.push(Math.floor(Math.random()*4));
+ act.showing=1;act.showT=0;}
+function miniDone(){var stars=miniStars(act.score,act.target);
+ save.stats.happy=clamp(save.stats.happy+12,0,100);
+ save.stats.energy=clamp(save.stats.energy-6,10,100);
+ award(6+stars*3,stars,2);wish("play");persist();refresh();
+ $("endTitle").textContent=stars===3?"🌟 Amazing!":(stars>0?"🎉 Well played!":"💛 Good try!");
+ $("endStars").textContent="★★★".slice(0,stars)+"☆☆☆".slice(0,3-stars);
+ $("endText").textContent=save.petName+" had a wonderful time ("+act.score+"/"+act.target+"). Bond Lv "+bondLevel(save.xp)+" · ★ "+save.stars+" total.";
+ $("btnAgain").onclick=function(){var k=act.kind;show(null);startMini(k);};
+ show("end");heartsBurst(12);beep(784,0.14);setTimeout(function(){beep(1047,0.18);},130);}
+function splashAt(x,y,col,n){for(var i=0;i<(n||10);i++)particles.push({x:x,y:y,
+ vx:(Math.random()-0.5)*220,vy:(Math.random()-0.5)*220,life:0.6,r:2+Math.random()*4,col:col});}
+function floater(s,x,y){floaters.push({text:s,x:x,y:y,life:1.4});}
+function stepMini(dt){if(!act)return;
+ if(act.kind==="ball"){act.time-=dt;act.x+=act.vx*dt;act.y+=act.vy*dt;
+  if(act.x<act.r+8||act.x>W-act.r-8)act.vx*=-1;
+  if(act.y<170||act.y>640)act.vy*=-1;
+  act.x=clamp(act.x,act.r,W-act.r);act.y=clamp(act.y,160,650);
+  if(act.time<=0)miniDone();}
+ else if(act.kind==="bubbles"){act.time-=dt;act.spawn-=dt;
+  if(act.spawn<=0&&act.bubbles.length<9){act.spawn=0.55;
+   act.bubbles.push({x:40+Math.random()*(W-80),y:700,r:24+Math.random()*20,vy:65+Math.random()*60,wob:Math.random()*7});}
+  act.bubbles=act.bubbles.filter(function(b){b.y-=b.vy*dt;b.x+=Math.sin(t*3+b.wob)*22*dt;return b.y>130;});
+  if(act.time<=0)miniDone();}
+ else if(act.kind==="paws"&&act.showing){act.showT+=dt;
+  if(act.showT>0.65*(act.seq.length+1)){act.showing=0;msg("🐾 Your turn — tap the pads in order!");}}
+ else if(act.kind==="rest"&&t>=act.until)finishRest();}
+function canvasTap(x,y){if(screen!=="home")return;
+ if(mode==="groom"&&act)groomTap(x,y);
+ else if(mode==="ball"&&act){if(Math.hypot(x-act.x,y-act.y)<act.r+18){act.score++;
+   splashAt(act.x,act.y,"#c8f169",10);beep(700+act.score*40,0.09);buzz(20);
+   var sp=1.09;act.vx*=sp;act.vy*=sp;
+   act.vx=clamp(act.vx,-430,430);act.vy=clamp(act.vy,-360,360);
+   floater(act.score+"/"+act.target,act.x,act.y-46);
+   if(act.score>=act.target)miniDone();}}
+ else if(mode==="bubbles"&&act){for(var i=act.bubbles.length-1;i>=0;i--){var b=act.bubbles[i];
+   if(Math.hypot(x-b.x,y-b.y)<b.r+14){act.bubbles.splice(i,1);act.score++;
+    splashAt(b.x,b.y,"#b3e5fc",12);beep(950+act.score*25,0.08);buzz(15);
+    floater(act.score+"/"+act.target,b.x,b.y-30);
+    if(act.score>=act.target)miniDone();break;}}}
+ else if(mode==="paws"&&act&&!act.showing){
+  var pad=pawPadAt(x,y);if(pad<0)return;
+  beep(560+pad*130,0.12);splashAt(pawPadXY(pad).x,pawPadXY(pad).y,"#f8bbd0",8);
+  if(pad===act.seq[act.step]){act.step++;
+   if(act.step>=act.seq.length){act.score=act.round;heartsBurst(6);
+    if(act.round>=act.target)miniDone();
+    else{act.round++;msg("✅ Round "+act.score+" done — watch again!");nextPawRound();}}}
+  else{msg("💛 Nearly! Watch once more…");act.step=0;act.showing=1;act.showT=0;}}
+ else if(mode==="home"){ // tap the pet for a cuddle
+  if(Math.hypot(x-270,y-455)<150){petAnim.bounce=0.7;petAnim.hearts=1.4;heartsBurst(7);
+   beep(880,0.1);save.stats.happy=clamp(save.stats.happy+2,0,100);persist();refresh();
+   msg(["💗 "+save.petName+" purrs happily.","💗 A happy little wiggle!","💗 "+save.petName+" leans into the cuddle."][Math.floor(Math.random()*3)]);}}}
+function pawPadXY(i){return{x:150+(i%2)*240,y:330+Math.floor(i/2)*190};}
+function pawPadAt(x,y){for(var i=0;i<4;i++){var p=pawPadXY(i);
+ if(Math.hypot(x-p.x,y-p.y)<82)return i;}return -1;}
+// ---- Drawing ----
+function drawPet(cx,cy,scale){var p=PETS[save.pet];var mood=moodOf(save.stats);
+ var bounce=petAnim.bounce>0?Math.abs(Math.sin((0.7-petAnim.bounce)*9))*22:Math.sin(t*2)*3;
+ var sleeping=(mode==="rest");
+ ctx.save();ctx.translate(cx,cy-bounce);ctx.scale(scale,scale);
+ // tail
+ ctx.strokeStyle=p.body;ctx.lineWidth=17;ctx.lineCap="round";ctx.beginPath();
+ var wag=Math.sin(t*(mood==="delighted"?9:4))*14;
+ if(save.pet==="bunny"){ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(88,52,24,0,7);ctx.fill();}
+ else{ctx.moveTo(84,58);ctx.quadraticCurveTo(140,40+wag,132,-6+wag);ctx.stroke();}
+ // body
+ ctx.fillStyle=p.body;ctx.beginPath();ctx.ellipse(0,42,96,80,0,0,7);ctx.fill();
+ ctx.fillStyle=p.belly;ctx.beginPath();ctx.ellipse(0,66,56,48,0,0,7);ctx.fill();
+ // feet
+ ctx.fillStyle=p.body;[-52,52].forEach(function(x){ctx.beginPath();ctx.ellipse(x,118,30,16,0,0,7);ctx.fill();});
+ // ears
+ if(save.pet==="cat"){[-58,58].forEach(function(x){ctx.fillStyle=p.body;ctx.beginPath();
+   ctx.moveTo(x-30,-72);ctx.lineTo(x,-128);ctx.lineTo(x+32,-70);ctx.closePath();ctx.fill();
+   ctx.fillStyle=p.ear;ctx.beginPath();ctx.moveTo(x-16,-80);ctx.lineTo(x,-110);ctx.lineTo(x+17,-79);ctx.closePath();ctx.fill();});}
+ else if(save.pet==="dog"){[-84,84].forEach(function(x){ctx.fillStyle=p.ear;ctx.beginPath();
+   ctx.ellipse(x,-34,26,58,x<0?0.35:-0.35,0,7);ctx.fill();});}
+ else{[-42,42].forEach(function(x){var flop=Math.sin(t*2.4+x)*0.06;
+   ctx.save();ctx.translate(x,-84);ctx.rotate((x<0?-0.14:0.14)+flop);
+   ctx.fillStyle=p.body;ctx.beginPath();ctx.ellipse(0,-62,24,72,0,0,7);ctx.fill();
+   ctx.fillStyle=p.ear;ctx.beginPath();ctx.ellipse(0,-62,12,52,0,0,7);ctx.fill();ctx.restore();});}
+ // head
+ ctx.fillStyle=p.body;ctx.beginPath();ctx.arc(0,-38,80,0,7);ctx.fill();
+ ctx.fillStyle=p.belly;ctx.beginPath();ctx.ellipse(0,-12,44,32,0,0,7);ctx.fill();
+ // cheeks
+ ctx.fillStyle="rgba(248,140,170,.55)";[-52,52].forEach(function(x){ctx.beginPath();ctx.ellipse(x,-22,15,9,0,0,7);ctx.fill();});
+ // eyes (blink / sleep / happy arcs)
+ var blink=(t%3.4)>3.22;
+ ctx.strokeStyle="#4a2c5a";ctx.fillStyle="#4a2c5a";ctx.lineWidth=5;ctx.lineCap="round";
+ [-32,32].forEach(function(x){
+  if(sleeping||blink){ctx.beginPath();ctx.arc(x,-52,11,0.15*Math.PI,0.85*Math.PI);ctx.stroke();}
+  else if(petAnim.bounce>0||mood==="delighted"){ctx.beginPath();ctx.arc(x,-46,11,Math.PI*1.1,Math.PI*1.9);ctx.stroke();}
+  else{ctx.beginPath();ctx.ellipse(x,-52,7,10,0,0,7);ctx.fill();
+   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x+2.5,-56,2.6,0,7);ctx.fill();ctx.fillStyle="#4a2c5a";}});
+ // nose + mouth
+ ctx.fillStyle=save.pet==="dog"?"#4a2c5a":"#f2789f";
+ ctx.beginPath();ctx.ellipse(0,-24,save.pet==="dog"?11:8,7,0,0,7);ctx.fill();
+ ctx.strokeStyle="#4a2c5a";ctx.lineWidth=4;ctx.beginPath();
+ if(petAnim.eat>0){ctx.fillStyle="#a44a6b";ctx.beginPath();
+  ctx.ellipse(0,-4,13,9+Math.sin(t*16)*4,0,0,7);ctx.fill();}
+ else{ctx.arc(-8,-14,9,0.1*Math.PI,0.85*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.arc(8,-14,9,0.15*Math.PI,0.9*Math.PI);ctx.stroke();}
+ if(save.pet==="bunny"){ctx.fillStyle="#fff";ctx.fillRect(-8,-8,16,15);
+  ctx.strokeStyle="rgba(74,44,90,.35)";ctx.lineWidth=2;ctx.strokeRect(-8,-8,16,15);
+  ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,7);ctx.stroke();}
+ // accessory
+ var acc=save.accessory;
+ if(acc==="bow"){ctx.fillStyle="#ff5e8a";[-1,1].forEach(function(s){ctx.beginPath();
+   ctx.ellipse(56+s*22,-104,24,14,s*0.5,0,7);ctx.fill();});
+  ctx.fillStyle="#ffcf3f";ctx.beginPath();ctx.arc(56,-104,10,0,7);ctx.fill();}
+ else if(acc==="hat"){ctx.fillStyle="#ffe29a";ctx.beginPath();ctx.ellipse(0,-102,88,17,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,-112,52,34,0,Math.PI,0);ctx.fill();
+  ctx.fillStyle="#ff8fb3";ctx.fillRect(-52,-110,104,11);}
+ else if(acc==="scarf"){ctx.fillStyle="#6ec6e8";ctx.beginPath();ctx.ellipse(0,26,66,20,0,0,7);ctx.fill();
+  ctx.fillRect(34,34,26,64);ctx.fillStyle="#fff";ctx.fillRect(34,84,26,9);}
+ else if(acc==="collar"){ctx.strokeStyle="#ff5e8a";ctx.lineWidth=11;ctx.beginPath();
+  ctx.arc(0,4,58,0.25*Math.PI,0.75*Math.PI);ctx.stroke();
+  ctx.font="26px system-ui";ctx.textAlign="center";ctx.fillText("⭐",0,72);}
+ ctx.restore();
+ if(sleeping){ctx.font="900 34px system-ui";ctx.fillStyle="#7b6fc9";ctx.textAlign="center";
+  for(var i=0;i<3;i++){var ph=(t*0.7+i/3)%1;
+   ctx.globalAlpha=1-ph;ctx.fillText("z",cx+92+ph*36,cy-120-ph*64);}ctx.globalAlpha=1;}}
+function draw(){var d=Math.min(window.devicePixelRatio||1,2);ctx.setTransform(d,0,0,d,0,0);
+ var vw=innerWidth,vh=innerHeight;
+ var gr=ctx.createLinearGradient(0,0,0,vh);gr.addColorStop(0,"#ffeef7");gr.addColorStop(0.62,"#ffe3ef");gr.addColorStop(1,"#f3d9ff");
+ ctx.fillStyle=gr;ctx.fillRect(0,0,vw,vh);
+ var sc=Math.min(vw/W,vh/H),ox=(vw-W*sc)/2,oy=(vh-H*sc)/2;
+ ctx.translate(ox,oy);ctx.scale(sc,sc);
+ // room: window, bunting, rug, toy basket
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.roundRect(356,96,140,168,18);ctx.fill();
+ ctx.fillStyle="#bfe9ff";ctx.beginPath();ctx.roundRect(368,108,116,144,12);ctx.fill();
+ ctx.fillStyle="#fff3a6";ctx.beginPath();ctx.arc(448,146,22,0,7);ctx.fill();
+ ctx.fillStyle="#9be15d";ctx.beginPath();ctx.ellipse(426,252,72,26,0,Math.PI,0);ctx.fill();
+ ctx.strokeStyle="#fff";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(426,108);ctx.lineTo(426,252);ctx.stroke();
+ var cols=["#ff8fb3","#ffcf3f","#6ec6e8","#9be15d","#c39bdb"];
+ ctx.strokeStyle="rgba(123,45,94,.4)";ctx.lineWidth=2.5;ctx.beginPath();
+ ctx.moveTo(0,66);ctx.quadraticCurveTo(270,116,W,66);ctx.stroke();
+ for(var i=0;i<9;i++){var bx=26+i*61,by=72+Math.sin(i/8*Math.PI)*30;
+  ctx.fillStyle=cols[i%5];ctx.beginPath();ctx.moveTo(bx-17,by);ctx.lineTo(bx+17,by);ctx.lineTo(bx,by+34);ctx.closePath();ctx.fill();}
+ ctx.fillStyle="#f7c8dd";ctx.fillRect(0,620,W,H-620);
+ ctx.fillStyle="#fff0f7";ctx.beginPath();ctx.ellipse(270,648,225,62,0,0,7);ctx.fill();
+ ctx.strokeStyle="#f3a8c6";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(270,648,188,48,0,0,7);ctx.stroke();
+ ctx.font="40px system-ui";ctx.textAlign="center";ctx.fillText("🧺",62,672);ctx.fillText("🪴",478,668);
+ if(mode==="paws"&&act){ // pads
+  for(var p=0;p<4;p++){var xy=pawPadXY(p);
+   var lit=act.showing&&Math.floor(act.showT/0.65)===p+1&&act.seq[Math.floor(act.showT/0.65)-1]===p;
+   ctx.fillStyle=lit?"#ffcf3f":"rgba(255,255,255,.92)";
+   ctx.beginPath();ctx.arc(xy.x,xy.y,76,0,7);ctx.fill();
+   ctx.strokeStyle=lit?"#f5a623":"#f3b8d2";ctx.lineWidth=6;ctx.stroke();
+   ctx.font="58px system-ui";ctx.fillText("🐾",xy.x,xy.y+20);}
+  ctx.font="800 19px system-ui";ctx.fillStyle="#7b2d5e";
+  ctx.fillText(act.showing?"Watch… 👀":"Your turn! Round "+act.round+"/"+act.target,270,196);
+  drawPet(270,700,0.52);}
+ else{
+  drawPet(270,478,1.06);
+  if(mode==="groom"&&act){act.spots.forEach(function(s){if(s.done)return;
+   ctx.fillStyle="rgba(122,84,50,.82)";ctx.beginPath();
+   ctx.ellipse(s.x,s.y,s.r,s.r*0.78,0.4,0,7);ctx.fill();
+   ctx.fillStyle="rgba(90,60,34,.8)";ctx.beginPath();ctx.arc(s.x-s.r*0.4,s.y-4,s.r*0.42,0,7);ctx.fill();});
+   ctx.font="44px system-ui";ctx.fillText("🫧",452,300);}
+  if(mode==="feed"){ctx.font="46px system-ui";ctx.fillText("🥣",270,664);}
+  if(mode==="ball"&&act){
+   ctx.fillStyle="rgba(74,44,90,.18)";ctx.beginPath();ctx.ellipse(act.x,664,act.r*0.9,9,0,0,7);ctx.fill();
+   ctx.fillStyle="#c8f169";ctx.beginPath();ctx.arc(act.x,act.y,act.r,0,7);ctx.fill();
+   ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.beginPath();ctx.arc(act.x-act.r*0.75,act.y,act.r*0.72,-1.1,1.1);ctx.stroke();
+   ctx.beginPath();ctx.arc(act.x+act.r*0.75,act.y,act.r*0.72,Math.PI-1.1,Math.PI+1.1);ctx.stroke();
+   ctx.font="800 20px system-ui";ctx.fillStyle="#7b2d5e";
+   ctx.fillText("🎾 "+act.score+"/"+act.target+" · ⏱ "+Math.ceil(act.time)+"s",270,196);}
+  if(mode==="bubbles"&&act){act.bubbles.forEach(function(b){
+    ctx.fillStyle="rgba(174,226,255,.42)";ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(110,198,232,.9)";ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.arc(b.x-b.r*0.34,b.y-b.r*0.36,b.r*0.2,0,7);ctx.fill();});
+   ctx.font="800 20px system-ui";ctx.fillStyle="#7b2d5e";
+   ctx.fillText("🫧 "+act.score+"/"+act.target+" · ⏱ "+Math.ceil(act.time)+"s",270,196);}}
+ particles.forEach(function(p){ctx.globalAlpha=Math.max(Math.min(p.life,1),0);
+  if(p.heart){ctx.font=p.r*1.7+"px system-ui";ctx.textAlign="center";ctx.fillText("💗",p.x,p.y);}
+  else{ctx.fillStyle=p.col||"#f8bbd0";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();}});
+ ctx.globalAlpha=1;ctx.font="bold 22px system-ui";ctx.textAlign="center";
+ floaters.forEach(function(f){ctx.globalAlpha=Math.min(1,f.life);ctx.fillStyle="#7b2d5e";
+  ctx.fillText(f.text,f.x,f.y);});ctx.globalAlpha=1;
+ requestAnimationFrame(draw);}
+var last=performance.now();
+function tick(now){var dt=Math.min((now-last)/1000,0.033);last=now;t+=dt;
+ if(screen==="home")stepMini(dt);
+ ["bounce","eat","hearts"].forEach(function(k){if(petAnim[k]>0)petAnim[k]-=dt;});
+ particles=particles.filter(function(p){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(!p.heart)p.vy+=380*dt;return p.life>0;});
+ floaters=floaters.filter(function(f){f.life-=dt;f.y-=40*dt;return f.life>0;});
+ if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)$("msg").classList.add("hidden");}
+ requestAnimationFrame(tick);}
+cv.addEventListener("pointerdown",function(e){e.preventDefault();
+ var sc=Math.min(innerWidth/W,innerHeight/H),ox=(innerWidth-W*sc)/2,oy=(innerHeight-H*sc)/2;
+ canvasTap((e.clientX-ox)/sc,(e.clientY-oy)/sc);});
+document.querySelectorAll(".petpick").forEach(function(b){b.onclick=function(){
+ save.pet=b.dataset.pet;persist();refresh();beep(760,0.09);petAnim.bounce=0.7;};});
+$("petName").value=save.petName;
+$("btnPlay").onclick=function(){var name=$("petName").value.trim().slice(0,14);
+ if(name)save.petName=name;save.started=true;persist();
+ show(null);homeBar();
+ msg(newDay?"☀️ A new day! "+save.petName+" is so happy to see you 💗"
+  :"💗 "+save.petName+" is "+moodOf(save.stats)+" today. Tap your pal for a cuddle!");
+ newDay=false;};
+$("btnMenu").onclick=function(){$("petName").value=save.petName;show("menu");refresh();};
+$("btnHome").onclick=function(){show(null);homeBar();};
+$("btnPlayBack").onclick=function(){show(null);homeBar();};
+$("btnBall").onclick=function(){startMini("ball");};
+$("btnBubbles").onclick=function(){startMini("bubbles");};
+$("btnPaws").onclick=function(){startMini("paws");};
+$("btnMute").onclick=function(){save.muted=!save.muted;persist();refresh();};
+$("btnWardrobe").onclick=function(){var bond=bondLevel(save.xp);
+ $("wardText").textContent="Bond Lv "+bond+" — accessories unlock as your bond grows. Tap one to wear it!";
+ var box=$("wardBtns");box.innerHTML="";
+ ACCESSORIES.forEach(function(a){var un=accessoryUnlocked(a,bond);
+  var b=document.createElement("button");b.className="btn "+(save.accessory===a.id?"":"btn2");
+  b.textContent=a.emoji+" "+a.name+(un?"":" · 🔒 Bond Lv "+a.bond);
+  b.style.opacity=un?"1":"0.55";
+  b.onclick=function(){if(!un){msg("🔒 Reach Bond Lv "+a.bond+" to unlock the "+a.name+".");return;}
+   save.accessory=a.id;persist();refresh();petAnim.bounce=0.7;heartsBurst(6);beep(880,0.1);
+   show(null);homeBar();msg(a.id==="none"?"All natural today! 🌿":save.petName+" looks adorable in the "+a.name+" "+a.emoji);};
+  box.appendChild(b);box.appendChild(document.createElement("br"));});
+ show("wardrobe");};
+$("btnWardBack").onclick=function(){show(null);homeBar();};
+$("btnShare").onclick=function(){var s="🐾 "+save.petName+" and I are Bond Lv "+bondLevel(save.xp)+" in NoPop Pet Pal! No ads. No popups. Just play.";
+ if(window.Android&&Android.share)Android.share(s);else msg(s);};
+refresh();show("menu");
+requestAnimationFrame(draw);requestAnimationFrame(tick);
+</script></body></html>
